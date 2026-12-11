@@ -1,0 +1,16 @@
+"""Our BUILD file for zlib. This, not the BCR one, is what we want everywhere."""
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+cc_library(
+    name = "zlib",
+    srcs = glob(["*.c", "*.h"], exclude = ["zconf.h", "zlib.h"]),
+    hdrs = ["zconf.h", "zlib.h"],
+    copts = ["-O3", "-fPIC"],
+    defines = [
+        "HAVE_UNISTD_H=1",
+        "OUR_ZLIB_BUILD=1",
+    ],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
