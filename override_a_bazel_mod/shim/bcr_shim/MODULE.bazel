@@ -1,0 +1,10 @@
+"""Stand-in for the BCR zlib module.
+
+It has no source of its own. Its targets forward to our zlib in the root module.
+"""
+
+module(
+    name = "zlib",
+    version = "1.3.2",
+    compatibility_level = 1,
+)

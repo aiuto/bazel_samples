@@ -1,0 +1,12 @@
+"""Stands in for a BCR module we use (protobuf, pigz, libarchive, ...).
+
+It is not ours, so we cannot change it. It depends on the BCR zlib module.
+"""
+
+module(
+    name = "some_tool",
+    version = "1.0.0",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.27")
+bazel_dep(name = "zlib", version = "1.3.1.bcr.8")

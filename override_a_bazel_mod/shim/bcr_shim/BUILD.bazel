@@ -1,0 +1,18 @@
+# Forward the BCR zlib target names to our zlib build.
+
+# We must use the canonical name, because non-root modules cannot see
+# the root module's repos by apparent name.
+_ZLIB = "@@+http_archive+zlib//:zlib"
+
+alias(
+    name = "zlib",
+    actual = _ZLIB,
+    visibility = ["//visibility:public"],
+)
+
+# BCR zlib also exports :z, which is the same cc_library.
+alias(
+    name = "z",
+    actual = _ZLIB,
+    visibility = ["//visibility:public"],
+)
