@@ -76,15 +76,13 @@ so you can't avoid this problem by avoiding some dependency.
 
 ## Fix 1: a shim module (what we did)
 
-[DataDog/datadog-agent#62296](https://github.com/DataDog/datadog-agent/pull/62296)
-
 Keep the `http_archive` as it is. Override the `zlib` module with a tiny
 local module whose targets are aliases to our zlib:
 
 ```starlark
 # shim/MODULE.bazel
 local_path_override(
-    module_name = "zlib",
+    umodule_name = "zlib",
     path = "bcr_shim",
 )
 ```
@@ -107,9 +105,7 @@ repository") if the `http_archive` is renamed, moved into a module
 extension, or if Bazel changes its canonical naming scheme again. People,
 and our AGENTS.md, complain about canonical-name references, with good reason.
 
-## Fix 2: archive_override (strictly worse)
-
-[DataDog/datadog-agent#62512](https://github.com/DataDog/datadog-agent/pull/62512)
+## Fix 2: archive_override (rejected)
 
 Drop the `http_archive`. `bazel_dep` on `zlib` and `archive_override` it
 with the upstream tarball, overlaying our BUILD file and a `MODULE.bazel`:
@@ -129,21 +125,35 @@ archive_override(
 )
 ```
 
-This gets rid of the shim, but it has a deal breaker.
+This gets rid of the shim, but is ugly in a fundamental way.
 
 Our BUILD file is now the BUILD file of a non-root module, so it sees only
 the repos that *its* `MODULE.bazel` declares. Every direct dependency it
 loads from has to be a `bazel_dep` in `overlay.MODULE.bazel`, so we have to
 copy the version of each one from our top level `MODULE.bazel` into this
-fake `MODULE.bazel`. In the agent that was `package_metadata`,
-`platforms`, `rules_cc`, `rules_license` and `rules_pkg`
-([the diff](https://github.com/DataDog/datadog-agent/pull/62512/changes#diff-b8fef5e366944715a94f7f1c3438046f2bcee733e84035c6ce377bf41e02e5c2)).
+fake `MODULE.bazel`. 
 
-That is error prone. The copies are not just a declaration, they take part
-in version resolution. When someone updates the root and forgets the
-overlay, or bumps the overlay, the higher version wins for the whole
-build. Bazel prints no warning. Try it here: set `rules_cc` to `0.2.30` in
-`archive_override/overlay.MODULE.bazel` and leave the root at `0.2.27`:
+So it looked like
+```
+module(
+    name = "zlib",
+    version = "1.3.2",
+    compatibility_level = 1,
+)
+
+bazel_dep(name = "package_metadata", version = "0.0.15")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_cc", version = "0.2.27")
+...
+```
+
+The problem is that each of those versions must match the versions compared in
+the project MODULE.bazel.  Keeping those in sync is a non-starter.  The copies
+are not just a declaration, they take part in version resolution. When someone
+updates the root and forgets the overlay, or bumps the overlay, the higher
+version wins for the whole build. Bazel prints no warning. Try it here: set
+`rules_cc` to `0.2.30` in `archive_override/overlay.MODULE.bazel` and leave
+the root at `0.2.27`:
 
 ```
 $ bazel mod explain rules_cc
